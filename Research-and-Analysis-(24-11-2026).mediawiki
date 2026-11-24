@@ -1,50 +1,50 @@
 = Research Summary: Augmented Pipeline Model Benchmark (24-11-2026) =
 
 == Overview ==
-Fine-tuning comparison across three model families on <code>dataset_split_augmented.csv</code> (2,011 train [Mixed balanced to 711 via augmentation], 280 val, 279 test) using AdamW, Cosine LR annealing, and class-weighted cross-entropy.
+Fine-tuning comparison across four models on <code>dataset_split_augmented.csv</code> (2,011 train [Mixed balanced to 711 via augmentation], 280 val, 279 test) using AdamW, Cosine LR annealing, and class-weighted cross-entropy.
 
 == Side-by-Side Metric Comparison ==
 
 === 1. Overall Validation vs. Held-out Test ===
 {| class="wikitable" style="text-align:center;"
 |- style="background:#f2f2f2;"
-! Metric !! DeiT-Tiny (Pure ViT) !! ResNet-18 (CNN) !! TinyViT-11M (Hybrid)
+! Metric !! DeiT-Tiny (Pure ViT) !! ResNet-18 (CNN) !! TinyViT-11M (Hybrid) !! TinyViT-21M (Hybrid)
 |-
-| '''Fine-tuned Parameters''' || 890,307 || 4,722,179 || 5,163,231
+| '''Fine-tuned Parameters''' || 890,307 || 4,722,179 || 5,163,231 || 8,555,367
 |-
-| '''Best Epoch''' || 4 || 4 || 2
+| '''Best Epoch''' || 4 || 4 || 2 || 2
 |-
-| '''Val Accuracy''' || 93.93% || 96.07% || '''97.86%'''
+| '''Val Accuracy''' || 93.93% || 96.07% || 97.86% || '''98.57%'''
 |-
-| '''Val Macro-F1''' || 0.8706 || 0.9186 || '''0.9542'''
+| '''Val Macro-F1''' || 0.8706 || 0.9186 || 0.9542 || '''0.9630'''
 |-
-| '''Test Accuracy''' || 93.19% || 91.76% || '''93.91%'''
+| '''Test Accuracy''' || 93.19% || 91.76% || 93.91% || '''96.42%'''
 |-
-| '''Test Macro-F1''' || 0.8592 || 0.8250 || '''0.8649'''
+| '''Test Macro-F1''' || 0.8592 || 0.8250 || 0.8649 || '''0.9256'''
 |}
 
 === 2. Class-Wise Metrics (Held-out Test Set) ===
 {| class="wikitable" style="text-align:center;"
 |- style="background:#f2f2f2;"
-! Class !! Metric !! DeiT-Tiny !! ResNet-18 !! TinyViT-11M
+! Class !! Metric !! DeiT-Tiny !! ResNet-18 !! TinyViT-11M !! TinyViT-21M
 |-
-| rowspan="3" | '''Brittle''' || Precision || '''1.0000''' || '''1.0000''' || 0.9587
+| rowspan="3" | '''Brittle''' || Precision || '''1.0000''' || '''1.0000''' || 0.9587 || 0.9821
 |-
-| Recall || 0.9138 || 0.9138 || '''1.0000'''
+| Recall || 0.9138 || 0.9138 || '''1.0000''' || 0.9483
 |-
-| F1-Score || 0.9550 || 0.9550 || '''0.9789'''
+| F1-Score || 0.9550 || 0.9550 || '''0.9789''' || 0.9649
 |-
-| rowspan="3" | '''Ductile''' || Precision || '''0.9855''' || 0.9643 || 0.9850
+| rowspan="3" | '''Ductile''' || Precision || '''0.9855''' || 0.9643 || 0.9850 || 0.9726
 |-
-| Recall || '''0.9510''' || 0.9441 || 0.9161
+| Recall || 0.9510 || 0.9441 || 0.9161 || '''0.9930'''
 |-
-| F1-Score || 0.9680 || 0.9541 || 0.9493
+| F1-Score || 0.9680 || 0.9541 || 0.9493 || '''0.9827'''
 |-
-| rowspan="3" | '''Mixed''' || Precision || 0.5143 || 0.4545 || '''0.6000'''
+| rowspan="3" | '''Mixed''' || Precision || 0.5143 || 0.4545 || 0.6000 || '''0.8095'''
 |-
-| Recall || '''0.9000''' || 0.7500 || 0.7500
+| Recall || '''0.9000''' || 0.7500 || 0.7500 || 0.8500
 |-
-| F1-Score || 0.6545 || 0.5660 || '''0.6667'''
+| F1-Score || 0.6545 || 0.5660 || 0.6667 || '''0.8293'''
 |}
 
 === 3. Test Confusion Matrices ===
@@ -77,10 +77,19 @@ B [116] 116   0    0
 D [143]   2 131   10
 M  [20]   3   2   15
 </pre>
-| '''17 errors''' (10 false Mixed, 5 missed Mixed, 2 Ductile as Brittle)
+| 17 errors (10 false Mixed, 5 missed Mixed, 2 Ductile as Brittle)
+|-
+| '''TinyViT-21M'''
+| <pre>
+         B    D    M
+B [116] 110   3    3
+D [143]   0 142    1
+M  [20]   2   1   17
+</pre>
+| '''10 errors''' (4 false Mixed, 3 missed Mixed, 3 Brittle as Ductile)
 |}
 
 == Key Takeaways ==
-# '''Best Model:''' '''TinyViT-11M''' achieves top performance across both validation (97.86% Acc, 0.9542 F1) and held-out test (93.91% Acc, 0.8649 F1), converging in just 2 epochs.
-# '''Main Failure Mode:''' All three models over-predict the Mixed class on unseen test specimens, lowering Mixed test precision (45.5% – 60.0%) because pure Ductile/Brittle boundary samples are misclassified as Mixed.
-# '''Architecture Effect:''' Hybrid CNN-Transformer (TinyViT) avoids Brittle-to-Mixed false positives entirely (100% recall on Brittle), unlike pure ViT and ResNet-18.
+# '''Best Model:''' '''TinyViT-21M''' is the clear winner across both validation (98.57% Acc, 0.9630 F1) and held-out test (96.42% Acc, 0.9256 F1), reducing total test errors to 10/279.
+# '''Mixed Class Breakthrough:''' TinyViT-21M boosts Mixed test F1 to '''0.8293''' (80.95% precision, 85.00% recall), cutting false-positive Mixed predictions down to 4 (vs. 10–18 in smaller models).
+# '''Architecture Effect:''' Hybrid CNN-Transformer models (TinyViT-11M/21M) converge faster (Epoch 2) and generalize substantially better on unseen SEM specimens than pure ViT (DeiT-Tiny) or pure CNN (ResNet-18).

@@ -1,182 +1,86 @@
-= Research and Analysis: Shared Pipeline Augmented Model Benchmark (24-11-2026) =
+= Research Summary: Augmented Pipeline Model Benchmark (24-11-2026) =
 
-== Executive Summary ==
-This document summarizes the empirical findings, model comparisons, learning dynamics, and error analysis from fine-tuning three core deep learning architectures under the shared dataset pipeline (<code>results/shared_pipeline/augm/</code>).
+== Overview ==
+Fine-tuning comparison across three model families on <code>dataset_split_augmented.csv</code> (2,011 train [Mixed balanced to 711 via augmentation], 280 val, 279 test) using AdamW, Cosine LR annealing, and class-weighted cross-entropy.
 
-All models were evaluated under identical experimental conditions:
-* '''Dataset Protocol:''' <code>dataset_split_augmented.csv</code> (2,011 training samples, with Mixed-class balanced to 711 samples via morphology-preserving augmentation; 280 unaugmented validation samples; 279 unaugmented held-out test samples).
-* '''Loss Weighting:''' Training-loss cross-entropy weights equalized across classes [1.1381 (Brittle), 0.9428 (Ductile), 0.9428 (Mixed)].
-* '''Optimization & Regularization:''' AdamW optimizer, Cosine Annealing learning rate schedule, weight decay = 1e-4, affine jitter, early stopping with patience = 4.
+== Side-by-Side Metric Comparison ==
 
+=== 1. Overall Validation vs. Held-out Test ===
 {| class="wikitable" style="text-align:center;"
 |- style="background:#f2f2f2;"
-! Architecture !! Trainable Params !! Best Epoch !! Val Acc !! Val Macro-F1 !! Test Acc !! Test Macro-F1 !! Test Mixed F1
+! Metric !! DeiT-Tiny (Pure ViT) !! ResNet-18 (CNN) !! TinyViT-11M (Hybrid)
 |-
-| '''DeiT-Tiny''' (Vision Transformer) || 890,307 || 4 || 93.93% || 0.8706 || 93.19% || 0.8592 || 0.6545
+| '''Fine-tuned Parameters''' || 890,307 || 4,722,179 || 5,163,231
 |-
-| '''ResNet-18''' (Pure CNN) || 4,722,179 || 4 || 96.07% || 0.9186 || 91.76% || 0.8250 || 0.5660
+| '''Best Epoch''' || 4 || 4 || 2
 |-
-| '''TinyViT-11M''' (Hybrid CNN-ViT) || 5,163,231 || 2 || '''97.86%''' || '''0.9542''' || '''93.91%''' || '''0.8649''' || '''0.6667'''
+| '''Val Accuracy''' || 93.93% || 96.07% || '''97.86%'''
+|-
+| '''Val Macro-F1''' || 0.8706 || 0.9186 || '''0.9542'''
+|-
+| '''Test Accuracy''' || 93.19% || 91.76% || '''93.91%'''
+|-
+| '''Test Macro-F1''' || 0.8592 || 0.8250 || '''0.8649'''
 |}
 
-----
-
-== Comprehensive Model Comparisons ==
-
-=== 1. TinyViT-11M (Hybrid CNN-Vision Transformer) ===
-* '''Overall Performance:''' Best performing architecture overall, demonstrating the fastest convergence and highest accuracy.
-* '''Validation (Epoch 2):'''
-** Accuracy: '''97.86%''', Macro-F1: '''0.9542'''
-** Class F1: Brittle: '''0.9914''', Ductile: '''0.9823''', Mixed: '''0.8889'''
-** Validation Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             115        1      1
-Ductile               0      139      3
-Mixed                 0        1     20
-</pre>
-* '''Held-out Test:'''
-** Accuracy: '''93.91%''', Macro-F1: '''0.8649'''
-** Class F1: Brittle: '''0.9789''', Ductile: '''0.9493''', Mixed: '''0.6667'''
-** Test Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             116        0      0
-Ductile               2      131     10
-Mixed                 3        2     15
-</pre>
-
-=== 2. ResNet-18 (Pure Convolutional Neural Network) ===
-* '''Overall Performance:''' Strong validation results on majority classes, but suffers the sharpest drop on the held-out test set (-4.31% accuracy, -0.0936 Macro-F1 drop).
-* '''Validation (Epoch 4):'''
-** Accuracy: '''96.07%''', Macro-F1: '''0.9186'''
-** Class F1: Brittle: '''0.9649''', Ductile: '''0.9825''', Mixed: '''0.8085'''
-** Validation Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             110        1      6
-Ductile               1      140      1
-Mixed                 0        2     19
-</pre>
-* '''Held-out Test:'''
-** Accuracy: '''91.76%''', Macro-F1: '''0.8250'''
-** Class F1: Brittle: '''0.9550''', Ductile: '''0.9541''', Mixed: '''0.5660'''
-** Test Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             106        0     10
-Ductile               0      135      8
-Mixed                 0        5     15
-</pre>
-
-=== 3. DeiT-Tiny (Pure Vision Transformer) ===
-* '''Overall Performance:''' Stable between validation and test, but low precision on the Mixed class due to over-predicting Mixed for subtle cleavage/dimple boundary regions.
-* '''Validation (Epoch 4):'''
-** Accuracy: '''93.93%''', Macro-F1: '''0.8706'''
-** Class F1: Brittle: '''0.9649''', Ductile: '''0.9677''', Mixed: '''0.6792'''
-** Validation Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             110        0      7
-Ductile               0      135      7
-Mixed                 1        2     18
-</pre>
-* '''Held-out Test:'''
-** Accuracy: '''93.19%''', Macro-F1: '''0.8592'''
-** Class F1: Brittle: '''0.9550''', Ductile: '''0.9680''', Mixed: '''0.6545'''
-** Test Confusion Matrix:
-<pre>
-Actual \ Pred    Brittle  Ductile  Mixed
-Brittle             106        0     10
-Ductile               0      136      7
-Mixed                 0        2     18
-</pre>
-
-----
-
-== Detailed Learning Curves & Training Dynamics ==
-
-=== DeiT-Tiny History ===
-{| class="wikitable"
-! Epoch !! Train Loss !! Val Loss !! Val Accuracy !! Val Macro-F1
+=== 2. Class-Wise Metrics (Held-out Test Set) ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Class !! Metric !! DeiT-Tiny !! ResNet-18 !! TinyViT-11M
 |-
-| 1 || 0.2953 || 0.1799 || 93.21% || 0.8639
+| rowspan="3" | '''Brittle''' || Precision || '''1.0000''' || '''1.0000''' || 0.9587
 |-
-| 2 || 0.2569 || 0.2087 || 91.43% || 0.8391
+| Recall || 0.9138 || 0.9138 || '''1.0000'''
 |-
-| 3 || 0.2389 || 0.1871 || 92.50% || 0.8529
+| F1-Score || 0.9550 || 0.9550 || '''0.9789'''
 |-
-| '''4 (Best)''' || '''0.2230''' || '''0.1671''' || '''93.93%''' || '''0.8706'''
+| rowspan="3" | '''Ductile''' || Precision || '''0.9855''' || 0.9643 || 0.9850
 |-
-| 5 || 0.2173 || 0.1811 || 92.50% || 0.8526
+| Recall || '''0.9510''' || 0.9441 || 0.9161
 |-
-| 6 || 0.2090 || 0.1671 || 93.21% || 0.8633
+| F1-Score || 0.9680 || 0.9541 || 0.9493
 |-
-| 7 || 0.1938 || 0.1718 || 92.50% || 0.8489
+| rowspan="3" | '''Mixed''' || Precision || 0.5143 || 0.4545 || '''0.6000'''
 |-
-| 8 || 0.1882 || 0.1639 || 92.86% || 0.8539
+| Recall || '''0.9000''' || 0.7500 || 0.7500
+|-
+| F1-Score || 0.6545 || 0.5660 || '''0.6667'''
 |}
 
-=== ResNet-18 History ===
-{| class="wikitable"
-! Epoch !! Train Loss !! Val Loss !! Val Accuracy !! Val Macro-F1
+=== 3. Test Confusion Matrices ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Model !! Confusion Matrix [Actual \ Predicted] !! Error Breakdown (Errors / 279)
 |-
-| 1 || 0.2403 || 0.1619 || 93.21% || 0.8658
+| '''DeiT-Tiny'''
+| <pre>
+         B    D    M
+B [116] 106   0   10
+D [143]   0 136    7
+M  [20]   0   2   18
+</pre>
+| 19 errors (17 false Mixed, 2 missed Mixed)
 |-
-| 2 || 0.2025 || 0.1506 || 93.57% || 0.8698
+| '''ResNet-18'''
+| <pre>
+         B    D    M
+B [116] 106   0   10
+D [143]   0 135    8
+M  [20]   0   5   15
+</pre>
+| 23 errors (18 false Mixed, 5 missed Mixed)
 |-
-| 3 || 0.1757 || 0.1352 || 94.29% || 0.8822
-|-
-| '''4 (Best)''' || '''0.1518''' || '''0.1287''' || '''96.07%''' || '''0.9186'''
-|-
-| 5 || 0.1424 || 0.1795 || 93.21% || 0.8677
-|-
-| 6 || 0.1393 || 0.1588 || 94.29% || 0.8818
-|-
-| 7 || 0.1300 || 0.1336 || 96.07% || 0.9162
-|-
-| 8 || 0.1203 || 0.1393 || 95.36% || 0.9021
+| '''TinyViT-11M'''
+| <pre>
+         B    D    M
+B [116] 116   0    0
+D [143]   2 131   10
+M  [20]   3   2   15
+</pre>
+| '''17 errors''' (10 false Mixed, 5 missed Mixed, 2 Ductile as Brittle)
 |}
 
-=== TinyViT-11M History ===
-{| class="wikitable"
-! Epoch !! Train Loss !! Val Loss !! Val Accuracy !! Val Macro-F1
-|-
-| 1 || 0.1961 || 0.0674 || 97.50% || 0.9425
-|-
-| '''2 (Best)''' || '''0.1288''' || '''0.0542''' || '''97.86%''' || '''0.9542'''
-|-
-| 3 || 0.0992 || 0.1610 || 92.86% || 0.8651
-|-
-| 4 || 0.0996 || 0.1149 || 93.93% || 0.8817
-|-
-| 5 || 0.0869 || 0.1100 || 93.93% || 0.8775
-|-
-| 6 || 0.0623 || 0.0723 || 96.79% || 0.9295
-|}
-
-----
-
-== Scientific Diagnosis & Critical Insights ==
-
-=== 1. Why Hybrid ViT (TinyViT) Outperforms Pure ViT and CNN ===
-* '''CNN Inductive Bias + Attention:''' In SEM fractography, local textures (cleavage river lines, microvoid dimple walls) require early convolutional operations. Pure Vision Transformers (DeiT-Tiny) lack this local prior and require excessive data to learn it.
-* TinyViT integrates early depthwise convolutional stages with subsequent windowed self-attention, capturing multi-scale microstructural interactions with fewer parameters.
-
-=== 2. The Over-Prediction of the Mixed Class ===
-* Across all three models on the test set, the primary source of false positives is **pure samples (Brittle or Ductile) misclassified as Mixed**:
-** DeiT-Tiny: 10 Brittle $\rightarrow$ Mixed, 7 Ductile $\rightarrow$ Mixed. (Mixed Precision: 51.4%)
-** ResNet-18: 10 Brittle $\rightarrow$ Mixed, 8 Ductile $\rightarrow$ Mixed. (Mixed Precision: 45.5%)
-** TinyViT-11M: 0 Brittle $\rightarrow$ Mixed, 10 Ductile $\rightarrow$ Mixed. (Mixed Precision: 60.0%)
-* '''Cause:''' When offline augmentation boosted the training Mixed images from 102 to 711, the models saw Mixed features far more frequently during training. If a Ductile image possesses slight flat surface artifacts or shearing facets, the networks readily assign it to the Mixed class.
-
-=== 3. Generalization Gap on Held-Out Test Specimens ===
-* While validation macro-F1 reached 0.918 – 0.954, held-out test macro-F1 settled between 0.825 – 0.865.
-* Test set images stem from distinct specimen groups. Variations in imaging voltage, aperture, magnification, or steel grade create subtle domain shifts that affect morphological boundaries between transitional mixed zones and pure ductile/brittle surfaces.
-
-----
-
-== Recommended Next Steps ==
-# '''Test-Time Probability Threshold Tuning:''' Rather than naive argmax ($c = \operatorname{argmax} p_i$), apply temperature scaling or a slightly higher decision threshold for the Mixed class ($P(\text{Mixed}) \ge 0.55$) to suppress false Mixed predictions from Ductile images.
-# '''Specimen-Aware Cross-Validation:''' Ensure filename groups are partitioned strictly by physical steel specimen heats and test temperatures to make validation predictive of unseen test sets.
-# '''Extend to TinyViT-21M / ResNet-50:''' Evaluate whether higher-capacity backbones stabilize the transitional boundary representations when trained under the new weight decay and cosine scheduler regime.
+== Key Takeaways ==
+# '''Best Model:''' '''TinyViT-11M''' achieves top performance across both validation (97.86% Acc, 0.9542 F1) and held-out test (93.91% Acc, 0.8649 F1), converging in just 2 epochs.
+# '''Main Failure Mode:''' All three models over-predict the Mixed class on unseen test specimens, lowering Mixed test precision (45.5% – 60.0%) because pure Ductile/Brittle boundary samples are misclassified as Mixed.
+# '''Architecture Effect:''' Hybrid CNN-Transformer (TinyViT) avoids Brittle-to-Mixed false positives entirely (100% recall on Brittle), unlike pure ViT and ResNet-18.

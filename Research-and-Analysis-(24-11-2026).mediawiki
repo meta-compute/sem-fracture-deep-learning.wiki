@@ -21,6 +21,30 @@ Fine-tuning comparison across four models on <code>dataset_split_augmented.csv</
 | '''Test Accuracy''' || 93.19% || 91.76% || 93.91% || '''96.42%'''
 |-
 | '''Test Macro-F1''' || 0.8592 || 0.8250 || 0.8649 || '''0.9256'''
+=== TinyViT-21M with Focal Loss ===
+
+'''Validation Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/validation_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9857 || 1.0 || 0.9726 || 1.0
+|-
+| Macro F1 || 0.9603 || 1.0 || 0.9861 || 0.8947
+|}
+
+'''Test Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/test_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9677 || 0.9667 || 0.9792 || 0.8667
+|-
+| Macro F1 || 0.9028 || 0.9831 || 0.9826 || 0.7429
+|}
+
+===
+
 |}
 
 === 2. Class-Wise Metrics (Held-out Test Set) ===
@@ -45,6 +69,30 @@ Fine-tuning comparison across four models on <code>dataset_split_augmented.csv</
 | Recall || '''0.9000''' || 0.7500 || 0.7500 || 0.8500
 |-
 | F1-Score || 0.6545 || 0.5660 || 0.6667 || '''0.8293'''
+=== TinyViT-21M with Focal Loss ===
+
+'''Validation Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/validation_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9857 || 1.0 || 0.9726 || 1.0
+|-
+| Macro F1 || 0.9603 || 1.0 || 0.9861 || 0.8947
+|}
+
+'''Test Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/test_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9677 || 0.9667 || 0.9792 || 0.8667
+|-
+| Macro F1 || 0.9028 || 0.9831 || 0.9826 || 0.7429
+|}
+
+===
+
 |}
 
 === 3. Test Confusion Matrices ===
@@ -87,6 +135,30 @@ D [143]   0 142    1
 M  [20]   2   1   17
 </pre>
 | '''10 errors''' (4 false Mixed, 3 missed Mixed, 3 Brittle as Ductile)
+=== TinyViT-21M with Focal Loss ===
+
+'''Validation Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/validation_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9857 || 1.0 || 0.9726 || 1.0
+|-
+| Macro F1 || 0.9603 || 1.0 || 0.9861 || 0.8947
+|}
+
+'''Test Metrics''' (from results/shared_pipeline/loss_mod/tinyvit_21m/test_metrics.csv)
+
+{| class="wikitable" style="text-align:center;"
+! Metric !! Overall !! Brittle !! Ductile !! Mixed
+|-
+| Accuracy || 0.9677 || 0.9667 || 0.9792 || 0.8667
+|-
+| Macro F1 || 0.9028 || 0.9831 || 0.9826 || 0.7429
+|}
+
+===
+
 |}
 
 == Key Takeaways ==

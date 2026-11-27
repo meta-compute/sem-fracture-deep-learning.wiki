@@ -21,34 +21,6 @@ Fine-tuning comparison across four models on <code>dataset_split_augmented.csv</
 | '''Test Accuracy''' || 93.19% || 91.76% || 93.91% || '''96.42%'''
 |-
 | '''Test Macro-F1''' || 0.8592 || 0.8250 || 0.8649 || '''0.9256'''
-=== TinyViT-21M Comparison: Augmented vs Focal Loss ===
-
-'''Augmented (original)''' (validation accuracy 98.57%, macro‑F1 0.9630; test accuracy 96.42%, macro‑F1 0.9256)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.42%
-|-
-! Macro‑F1 || 0.9630 || 0.9256
-|}
-
-'''Focal‑Loss Variant''' (validation accuracy 98.57%, macro‑F1 0.9603; test accuracy 96.77%, macro‑F1 0.9028)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.77%
-|-
-! Macro‑F1 || 0.9603 || 0.9028
-|}
-
-'''Brief Comparison''' 
-* Validation accuracy is comparable (both ~98.6 %). The focal‑loss model yields slightly lower macro‑F1 (0.9603 vs 0.9630) but improves overall test accuracy (96.77 % vs 96.42 %).
-* Per‑class performance: the focal‑loss model improves Brittle precision/recall to 1.0 and Ductile recall to 1.0, while Mixed class F1 remains lower (0.7429 vs 0.8293 for the augmented model).
-
-===
-
 |}
 
 === 2. Class-Wise Metrics (Held-out Test Set) ===
@@ -73,34 +45,6 @@ Fine-tuning comparison across four models on <code>dataset_split_augmented.csv</
 | Recall || '''0.9000''' || 0.7500 || 0.7500 || 0.8500
 |-
 | F1-Score || 0.6545 || 0.5660 || 0.6667 || '''0.8293'''
-=== TinyViT-21M Comparison: Augmented vs Focal Loss ===
-
-'''Augmented (original)''' (validation accuracy 98.57%, macro‑F1 0.9630; test accuracy 96.42%, macro‑F1 0.9256)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.42%
-|-
-! Macro‑F1 || 0.9630 || 0.9256
-|}
-
-'''Focal‑Loss Variant''' (validation accuracy 98.57%, macro‑F1 0.9603; test accuracy 96.77%, macro‑F1 0.9028)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.77%
-|-
-! Macro‑F1 || 0.9603 || 0.9028
-|}
-
-'''Brief Comparison''' 
-* Validation accuracy is comparable (both ~98.6 %). The focal‑loss model yields slightly lower macro‑F1 (0.9603 vs 0.9630) but improves overall test accuracy (96.77 % vs 96.42 %).
-* Per‑class performance: the focal‑loss model improves Brittle precision/recall to 1.0 and Ductile recall to 1.0, while Mixed class F1 remains lower (0.7429 vs 0.8293 for the augmented model).
-
-===
-
 |}
 
 === 3. Test Confusion Matrices ===
@@ -143,37 +87,151 @@ D [143]   0 142    1
 M  [20]   2   1   17
 </pre>
 | '''10 errors''' (4 false Mixed, 3 missed Mixed, 3 Brittle as Ductile)
-=== TinyViT-21M Comparison: Augmented vs Focal Loss ===
-
-'''Augmented (original)''' (validation accuracy 98.57%, macro‑F1 0.9630; test accuracy 96.42%, macro‑F1 0.9256)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.42%
-|-
-! Macro‑F1 || 0.9630 || 0.9256
-|}
-
-'''Focal‑Loss Variant''' (validation accuracy 98.57%, macro‑F1 0.9603; test accuracy 96.77%, macro‑F1 0.9028)
-
-{| class="wikitable" style="text-align:center;"
-! Metric !! Validation !! Test
-|-
-! Accuracy || 98.57% || 96.77%
-|-
-! Macro‑F1 || 0.9603 || 0.9028
-|}
-
-'''Brief Comparison''' 
-* Validation accuracy is comparable (both ~98.6 %). The focal‑loss model yields slightly lower macro‑F1 (0.9603 vs 0.9630) but improves overall test accuracy (96.77 % vs 96.42 %).
-* Per‑class performance: the focal‑loss model improves Brittle precision/recall to 1.0 and Ductile recall to 1.0, while Mixed class F1 remains lower (0.7429 vs 0.8293 for the augmented model).
-
-===
-
 |}
 
 == Key Takeaways ==
 # '''Best Model:''' '''TinyViT-21M''' is the clear winner across both validation (98.57% Acc, 0.9630 F1) and held-out test (96.42% Acc, 0.9256 F1), reducing total test errors to 10/279.
 # '''Mixed Class Breakthrough:''' TinyViT-21M boosts Mixed test F1 to '''0.8293''' (80.95% precision, 85.00% recall), cutting false-positive Mixed predictions down to 4 (vs. 10–18 in smaller models).
 # '''Architecture Effect:''' Hybrid CNN-Transformer models (TinyViT-11M/21M) converge faster (Epoch 2) and generalize substantially better on unseen SEM specimens than pure ViT (DeiT-Tiny) or pure CNN (ResNet-18).
+
+----
+
+= TinyViT-21M Dual-Attention MIL: Experiment Results (27-11-2026) =
+
+== Overview ==
+Following the strong TinyViT-21M baseline, a '''Dual-Attention Multiple Instance Learning (MIL)''' head was added on top of the frozen TinyViT-21M backbone. The idea: instead of pooling all patch tokens uniformly, a gated attention mechanism learns to attend to spatially informative regions (brittle cleavage facets or ductile dimple zones) independently, giving the classifier richer spatial context.
+
+The model was trained in two configurations evaluated side-by-side:
+
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Config !! Training Split !! Loss !! Best Epoch !! Val Accuracy !! Val Macro-F1
+|-
+| '''aug''' || dataset_split_augmented.csv (2,011 train) || Class-weighted CE || 18 || 97.50% || 0.9433
+|-
+| '''class_balanced''' (binary BCE) || dataset_split.csv (original) || Binary BCE || 12 || 96.79% || 0.9250
+|}
+
+== Validation Metrics ==
+
+=== aug variant ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Class !! Precision !! Recall !! F1-Score
+|-
+| '''Brittle''' || 1.0000 || 0.9744 || 0.9870
+|-
+| '''Ductile''' || 1.0000 || 0.9718 || 0.9857
+|-
+| '''Mixed''' || 0.7500 || 1.0000 || 0.8571
+|-
+| '''Macro Avg''' || — || — || '''0.9433'''
+|}
+
+Confusion matrix (validation, aug):
+<pre>
+         B    D    M
+B [117] 114   0    3
+D [142]   0 138    4
+M  [21]   0   0   21
+</pre>
+
+=== class_balanced (binary BCE) variant ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Class !! Precision !! Recall !! F1-Score
+|-
+| '''Brittle''' || 1.0000 || 0.9829 || 0.9914
+|-
+| '''Ductile''' || 0.9856 || 0.9648 || 0.9751
+|-
+| '''Mixed''' || 0.7308 || 0.9048 || 0.8085
+|-
+| '''Macro Avg''' || — || — || '''0.9250'''
+|}
+
+Confusion matrix (validation, class_balanced):
+<pre>
+         B    D    M
+B [117] 115   0    2
+D [142]   0 137    5
+M  [21]   0   2   19
+</pre>
+
+== Test Metrics ==
+
+=== aug variant ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Class !! Precision !! Recall !! F1-Score
+|-
+| '''Brittle''' || 0.9664 || 0.9914 || 0.9787
+|-
+| '''Ductile''' || 1.0000 || 0.9091 || 0.9524
+|-
+| '''Mixed''' || 0.5667 || 0.8500 || 0.6800
+|-
+| '''Macro Avg''' || — || — || '''0.8704'''
+|}
+
+Confusion matrix (test, aug):
+<pre>
+         B    D    M
+B [116] 115   0    1
+D [143]   1 130   12
+M  [20]   3   0   17
+</pre>
+20 errors total.
+
+=== class_balanced (binary BCE) variant ===
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Class !! Precision !! Recall !! F1-Score
+|-
+| '''Brittle''' || 0.9828 || 0.9828 || 0.9828
+|-
+| '''Ductile''' || 0.9924 || 0.9091 || 0.9490
+|-
+| '''Mixed''' || 0.5313 || 0.8500 || 0.6538
+|-
+| '''Macro Avg''' || — || — || '''0.8619'''
+|}
+
+Confusion matrix (test, class_balanced):
+<pre>
+         B    D    M
+B [116] 114   0    2
+D [143]   0 130   13
+M  [20]   2   1   17
+</pre>
+18 errors total.
+
+== Comparison: TinyViT-21M Baseline vs. Dual-Attention MIL ==
+
+{| class="wikitable" style="text-align:center;"
+|- style="background:#f2f2f2;"
+! Metric !! TinyViT-21M Baseline (aug) !! Dual-Attn MIL (aug) !! Dual-Attn MIL (class_balanced)
+|-
+| '''Val Accuracy''' || 98.57% || 97.50% || 96.79%
+|-
+| '''Val Macro-F1''' || 0.9630 || 0.9433 || 0.9250
+|-
+| '''Test Accuracy''' || 96.42% || 93.91% || 93.55%
+|-
+| '''Test Macro-F1''' || 0.9256 || 0.8704 || 0.8619
+|-
+| '''Test Mixed F1''' || 0.8293 || 0.6800 || 0.6538
+|-
+| '''Best Epoch''' || 2 || 18 || 12
+|-
+| '''Training Data''' || dataset_split_augmented.csv || dataset_split_augmented.csv || dataset_split.csv
+|}
+
+== Key Observations ==
+
+# '''Baseline still wins overall:''' The plain TinyViT-21M (augmented) beats both Dual-Attention variants on every aggregate metric. Val macro-F1 drops from 0.9630 → 0.9433 (aug) and 0.9250 (class_balanced). Test macro-F1 drops from 0.9256 → 0.8704 / 0.8619.
+# '''Slower convergence:''' Dual-Attention needs far more epochs (18 vs 2) to reach a comparable (but lower) validation performance. This is consistent with a larger trainable head requiring more gradient steps.
+# '''Mixed class regression:''' The key weakness is the Mixed class. Test F1 drops from 0.8293 (baseline) to 0.68 (aug) and 0.65 (class_balanced). The attention mechanism does not appear to improve Mixed disambiguation; more ductile images are misclassified as Mixed under both dual-attention variants.
+# '''aug variant is better than class_balanced:''' Between the two dual-attention configs, the augmented-data variant performs better (val 0.9433 vs 0.9250, test 0.8704 vs 0.8619), consistent with the augmented split providing more balanced Mixed training examples.
+# '''Binary BCE loss does not help here:''' Switching the loss from class-weighted CE to binary BCE (class_balanced variant) hurts performance further, likely because the class-weighted approach in the aug run compensates for the natural imbalance while binary BCE treats each output independently without that correction.
+# '''Architecture vs. data:''' These results suggest the dual-attention MIL head adds complexity without commensurate gain on this dataset size. The plain backbone pooling + fine-tuning (TinyViT-21M baseline) provides better inductive bias for this three-class SEM problem at current scale.
